@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Management System</title>
+    <!-- External CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Pharmacy Management System</h1>
+
+        <!-- Predefined Queries Section -->
+        <div class="buttons-container">
+            <button class="query-btn" id="joinQueryBtn">Run JOIN Query</button>
+            <button class="query-btn" id="subqueryBtn">Run Subquery</button>
+            <button class="query-btn" id="plsqlQueryBtn">Run PL/SQL Query</button>
+            <!-- <button class="query-btn" id="recursionQueryBtn">Run Recursion Query</button> -->
+            <button class="query-btn" id="groupingQueryBtn">Run Grouping Query</button>
+            <button class="query-btn" id="sortingQueryBtn">Run Sorting Query</button>
+            <!-- Additional Buttons -->
+            <button class="query-btn" id="orderQueryBtn">Orders table</button>
+            <button class="query-btn" id="customerQueryBtn"> Customers table</button>
+            <button class="query-btn" id="supplierQueryBtn"> Suppliers table</button>
+            <button class="query-btn" id="medicineQueryBtn"> Medicines table</button>
+        </div>
+
+        <!-- Query Form Section -->
+        <form id="queryForm" class="query-form">
+            <textarea id="query" name="query" placeholder="Enter your SQL query here..." required></textarea>
+            <button type="submit" class="execute-btn">Execute Query</button>
+        </form>
+
+        <!-- Results Section -->
+        <div id="results" class="results">
+            <!-- Results will be populated here -->
+        </div>
+
+        <!-- Query Description Section -->
+        <div id="queryDescription" class="query-description">
+            <!-- Query descriptions will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        // Predefined queries and their descriptions
+        const queries = {
+            joinQuery: {
+                query: `SELECT Orders.OrderID, Customers.CustomerName, Medicines.MedicineName 
+                        FROM Orders 
+                        JOIN Customers ON Orders.CustomerID = Customers.CustomerID 
+                        JOIN Medicines ON Orders.MedicineID = Medicines.MedicineID;`,
+                description: `This query performs a JOIN operation between the 'Orders', 'Customers', and 'Medicines' tables. 
+                              It retrieves the OrderID, CustomerName, and MedicineName for each order in the system. 
+                              The JOINs connect the relevant data from each table based on the foreign keys.`
+            },
+            subqueryQuery: {
+                query: `SELECT CustomerName 
+                        FROM Customers 
+                        WHERE CustomerID IN (SELECT CustomerID FROM Orders WHERE OrderID = 1);`,
+                description: `This query demonstrates a subquery. It retrieves the name of the customer who made the order with OrderID = 1. 
+                              The subquery first selects the CustomerID from the 'Orders' table where the OrderID is 1, 
+                              and then the outer query uses that result to fetch the customer name.`
+            },
+            plsqlQuery: {
+                query: `
+CREATE TRIGGER NotifyLowStock
+AFTER UPDATE ON Medicines
+FOR EACH ROW
+BEGIN
+    -- Check if stock falls below the threshold of 20 units
+    IF NEW.Stock < 20 THEN
+        -- Throw a custom SQL error with a warning message
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = CONCAT('Warning: Stock for ', NEW.MedicineName, ' is low (', NEW.Stock, ' units left).');
+    END IF;
+END;
+
+
+`,
+                description: `This is a basic query that retrieves all the data from the 'Orders' table. It selects every column from the table.`
+            },
+            recursionQuery: {
+                query: `WITH RECURSIVE CustomerMedicines AS (
+                            SELECT c.CustomerID, c.CustomerName, NULL AS MedicineID, NULL AS MedicineName
+                            FROM Customers c
+                            UNION ALL
+                            SELECT o.CustomerID, c.CustomerName, m.MedicineID, m.MedicineName
+                            FROM Orders o
+                            JOIN Customers c ON o.CustomerID = c.CustomerID
+                            JOIN Medicines m ON o.MedicineID = m.MedicineID
+                        )
+                        SELECT * FROM CustomerMedicines;`,
+                description: `This query demonstrates a recursive Common Table Expression (CTE). The anchor member starts with customers, 
+                              and the recursive part fetches the medicines associated with each customer through orders. 
+                              It returns a list of customers and their respective medicines.`
+            },
+            groupingQuery: {
+                query: `SELECT SupplierID, COUNT(*) AS TotalOrders, SUM(Quantity) AS TotalQuantity
+                        FROM Orders
+                        GROUP BY SupplierID;`,
+                description: `This query groups the data by 'SupplierID'. It counts the total number of orders and calculates the total quantity of medicines 
+                              ordered from each supplier. The results are grouped by the supplier.`
+            },
+            sortingQuery: {
+                query: `SELECT MedicineName, Price FROM Medicines ORDER BY Price DESC;`,
+                description: `This query retrieves the names and prices of medicines from the 'Medicines' table and sorts them in descending order by price.`
+            },
+            orderQuery: {
+                query: `SELECT * FROM Orders;`,
+                description: `This is a basic query that retrieves all the data from the 'Orders' table. It selects every column from the table.`
+            },
+            customerQuery: {
+                query: `SELECT * FROM Customers;`,
+                description: `This query retrieves all customer data from the 'Customers' table, including their contact details and address.`
+            },
+            supplierQuery: {
+                query: `SELECT * FROM Suppliers;`,
+                description: `This query retrieves all supplier data from the 'Suppliers' table, including their contact information.`
+            },
+            medicineQuery: {
+                query: `SELECT * FROM Medicines;`,
+                description: `This query retrieves all medicine data from the 'Medicines' table, including the medicine name, price, and stock quantity.`
+            }
+        };
+
+        // Attach event listeners to buttons
+        document.getElementById("joinQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.joinQuery);
+        });
+
+        document.getElementById("subqueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.subqueryQuery);
+        });
+
+        document.getElementById("plsqlQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.plsqlQuery);
+        });
+
+        document.getElementById("recursionQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.recursionQuery);
+        });
+
+        document.getElementById("groupingQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.groupingQuery);
+        });
+
+        document.getElementById("sortingQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.sortingQuery);
+        });
+
+        // Attach event listeners for additional buttons
+        document.getElementById("orderQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.orderQuery);
+        });
+
+        document.getElementById("customerQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.customerQuery);
+        });
+
+        document.getElementById("supplierQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.supplierQuery);
+        });
+
+        document.getElementById("medicineQueryBtn").addEventListener("click", function () {
+            handleQueryExecution(queries.medicineQuery);
+        });
+
+        // Handle form submission to execute query
+        document.getElementById("queryForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const query = document.getElementById("query").value;
+            executeQuery(query);
+        });
+
+        // Function to handle query execution and description display
+        function handleQueryExecution(queryObj) {
+            document.getElementById("query").value = queryObj.query;
+            displayDescription(queryObj.description);
+            executeQuery(queryObj.query);
+        }
+
+        // Function to execute query
+        async function executeQuery(query) {
+            try {
+                const response = await fetch("/execute_query", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `query=${encodeURIComponent(query)}`,
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    if (result.columns && result.results) {
+                        displayResultsInTable(result.columns, result.results);
+                    } else {
+                        document.getElementById("results").innerHTML =
+                            result.message || "Query executed successfully.";
+                    }
+                } else {
+                    document.getElementById("results").innerHTML =
+                        "Error: " + result.error;
+                }
+            } catch (err) {
+                document.getElementById("results").innerHTML = "Error: " + err.message;
+            }
+        }
+
+        // Function to display results in an HTML table
+        function displayResultsInTable(columns, results) {
+            let tableHTML = '<table class="results-table">';
+            // Table header
+            tableHTML += '<thead><tr>';
+            columns.forEach(col => {
+                tableHTML += `<th>${col}</th>`;
+            });
+            tableHTML += '</tr></thead><tbody>';
+            
+            // Table body
+            results.forEach(row => {
+                tableHTML += '<tr>';
+                row.forEach(cell => {
+                    tableHTML += `<td>${cell}</td>`;
+                });
+                tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody></table>';
+
+            // Display the results table in the results section
+            document.getElementById("results").innerHTML = tableHTML;
+
+            // Display success message
+            // document.getElementById("results").innerHTML += "<p>Good job, you have done it!</p>";
+        }
+
+        // Function to display query description
+        function displayDescription(description) {
+            document.getElementById("queryDescription").innerHTML = `<p><strong>Query Explanation:</strong> ${description}</p>`;
+        }
+    </script>
+</body>
+</html>
